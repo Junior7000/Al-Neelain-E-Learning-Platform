@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    {% if discussion.is_announcement %}
+                    <span class="badge bg-info mb-2">Announcement</span>
+                    {% endif %}
+                    <h2 class="mb-1">{{ discussion.title }}</h2>
+                    <small class="text-muted">
+                        Started by {{ discussion.author.name }} on 
+                        {{ discussion.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </small>
+                </div>
+                <a href="{{ url_for('discussions.list_discussions', course_id=discussion.course_id) }}" 
+                   class="btn btn-outline-secondary btn-sm">Back to Discussions</a>
+            </div>
+            
+            <div class="discussion-content mt-4">
+                {{ discussion.content|safe }}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Replies -->
+    <div class="replies mt-4">
+        <h3>Replies</h3>
+        
+        {% for reply in replies %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <small class="text-muted">
+                        {{ reply.author.name }} replied on 
+                        {{ reply.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </small>
+                    <button class="btn btn-link btn-sm" 
+                            onclick="showReplyForm('{{ reply.id }}')">Reply</button>
+                </div>
+                <div class="reply-content mt-2">
+                    {{ reply.content|safe }}
+                </div>
+                
+                <!-- Nested replies -->
+                {% if reply.id in nested_replies %}
+                <div class="nested-replies ml-4 mt-3">
+                    {% for nested in nested_replies[reply.id] %}
+                    <div class="card mb-2">
+                        <div class="card-body">
+                            <small class="text-muted">
+                                {{ nested.author.name }} replied on 
+                                {{ nested.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            </small>
+                            <div class="reply-content mt-2">
+                                {{ nested.content|safe }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                
+                <!-- Nested reply form -->
+                <div id="reply-form-{{ reply.id }}" class="reply-form mt-3" style="display: none;">
+                    <form action="{{ url_for('discussions.reply_discussion', discussion_id=discussion.id) }}" 
+                          method="post">
+                        <input type="hidden" name="parent_id" value="{{ reply.id }}">
+                        <div class="mb-3">
+                            <textarea class="form-control" name="content" rows="3" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Submit Reply</button>
+                        <button type="button" class="btn btn-secondary btn-sm" 
+                                onclick="hideReplyForm('{{ reply.id }}')">Cancel</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- New reply form -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h4>Add a Reply</h4>
+            <form action="{{ url_for('discussions.reply_discussion', discussion_id=discussion.id) }}" 
+                  method="post">
+                <div class="mb-3">
+                    <textarea class="form-control" name="content" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Submit Reply</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% block scripts %}
+<script>
+function showReplyForm(replyId) {
+    document.getElementById(`reply-form-${replyId}`).style.display = 'block';
+}
+
+function hideReplyForm(replyId) {
+    document.getElementById(`reply-form-${replyId}`).style.display = 'none';
+}
+</script>
+{% endblock %}
+{% endblock %}

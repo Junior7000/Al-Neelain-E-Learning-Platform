@@ -1,0 +1,54 @@
+/* Lecture States */
+.lecture-card {
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.lecture-card[data-status="active"] {
+    border-left: 4px solid #22c55e;
+}
+
+.lecture-card[data-status="ready"] {
+    border-left: 4px solid #f59e0b;
+}
+
+.lecture-card[data-status="future"] {
+    border-left: 4px solid #64748b;
+}
+
+.btn-warning {
+    background: #fef3c7;
+    color: #854d0e;
+    border: 1px solid #fde68a;
+}
+
+.btn-warning:hover {
+    background: #fde68a;
+    color: #854d0e;
+}
+
+.btn-warning:disabled {
+    background: #fef3c7;
+    color: #854d0e;
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+/* Countdown Timer Colors */
+.countdown-timer[data-status="active"] {
+    background: #dcfce7;
+    color: #166534;
+    border-color: #bbf7d0;
+}
+
+.countdown-timer[data-status="ready"] {
+    background: #fef3c7;
+    color: #854d0e;
+    border-color: #fde68a;
+}
+
+.countdown-timer[data-status="future"] {
+    background: #f1f5f9;
+    color: #475569;
+    border-color: #e2e8f0;
+}

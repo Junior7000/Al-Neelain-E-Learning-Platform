@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Courses - Student Dashboard</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-page">
+    <div class="nav">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <h2><i class="fas fa-graduation-cap"></i> My Courses</h2>
+                <span class="nav-subtitle">Smart Attendance System</span>
+            </div>
+            <div class="nav-links">
+                <a href="/student/dashboard" class="nav-link" title="Dashboard Home">
+                    <i class="fas fa-home"></i> 
+                    <span>Home</span>
+                </a>
+                <a href="/student/courses" class="nav-link active" title="My Courses">
+                    <i class="fas fa-book"></i>
+                    <span>Courses</span>
+                </a>
+                <div class="nav-divider"></div>
+                <a href="/logout" class="nav-link nav-link-danger" title="Sign Out">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Enrolled Courses -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-book-reader"></i> My Enrolled Courses</h4>
+            </div>
+            <div class="courses-list">
+                {% for course in enrolled_courses %}
+                <div class="course-item">
+                    <div class="course-info">
+                        <h3>{{ course.code }} - {{ course.name }}</h3>
+                        <div class="course-meta">
+                            <span><i class="fas fa-user"></i> {{ course.instructor }}</span>
+                            <span><i class="fas fa-calendar"></i> {{ course.semester }}</span>
+                            {% if course.schedule %}
+                            <span><i class="fas fa-clock"></i> {{ course.schedule }}</span>
+                            {% endif %}
+                        </div>
+                        {% if course.description %}
+                        <p class="course-description">{{ course.description }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="course-actions">
+                        <form method="POST" action="{{ url_for('unenroll_course', course_id=course.id) }}"
+                              onsubmit="return confirm('Are you sure you want to unenroll from this course?');">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="fas fa-user-minus"></i> Unenroll
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-book empty-icon"></i>
+                    <p>You haven't enrolled in any courses yet</p>
+                    <span class="help-text">Browse available courses below to enroll</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Available Courses -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-list"></i> Available Courses</h4>
+            </div>
+            <div class="courses-list">
+                {% for course in available_courses %}
+                <div class="course-item">
+                    <div class="course-info">
+                        <h3>{{ course.code }} - {{ course.name }}</h3>
+                        <div class="course-meta">
+                            <span><i class="fas fa-user"></i> {{ course.instructor }}</span>
+                            <span><i class="fas fa-calendar"></i> {{ course.semester }}</span>
+                            {% if course.schedule %}
+                            <span><i class="fas fa-clock"></i> {{ course.schedule }}</span>
+                            {% endif %}
+                        </div>
+                        {% if course.description %}
+                        <p class="course-description">{{ course.description }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="course-actions">
+                        <form method="POST" action="{{ url_for('enroll_course', course_id=course.id) }}">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fas fa-user-plus"></i> Enroll
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-graduation-cap empty-icon"></i>
+                    <p>No available courses</p>
+                    <span class="help-text">Check back later for new courses</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

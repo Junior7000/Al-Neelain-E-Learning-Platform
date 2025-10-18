@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Login - Smart Attendance</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="auth-page">
+    <div class="nav glass">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <h2><i class="fas fa-graduation-cap"></i> Smart Attendance</h2>
+                <span class="nav-subtitle">Student Portal</span>
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </a>
+                <a href="/student/signup" class="nav-link">
+                    <i class="fas fa-user-plus"></i>
+                    <span>Sign Up</span>
+                </a>
+                <a href="/student/login_face" class="nav-link">
+                    <i class="fas fa-camera"></i>
+                    <span>Face Login</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-icon">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <h3>Student Login</h3>
+            </div>
+
+            <div id="alerts">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} fade-in">
+                                <i class="fas fa-{% if category == 'danger' %}exclamation-circle{% elif category == 'success' %}check-circle{% else %}info-circle{% endif %}"></i>
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <form method="post" class="auth-form">
+                <div class="form-group">
+                    <label for="college_id">
+                        <i class="fas fa-id-card"></i>
+                        College ID
+                    </label>
+                    <div class="form-control-wrapper">
+                        <input id="college_id" 
+                               class="form-control" 
+                               name="college_id" 
+                               placeholder="Enter your college ID" 
+                               required 
+                               autofocus>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i>
+                        Password
+                    </label>
+                    <div class="form-control-wrapper password-input">
+                        <input id="password"
+                               class="form-control" 
+                               name="password" 
+                               type="password" 
+                               placeholder="Enter your password" 
+                               required>
+                        <button type="button" 
+                                class="password-toggle" 
+                                onclick="togglePassword('password')"
+                                title="Show/Hide Password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-block" type="submit">
+                    <i class="fas fa-sign-in-alt"></i>
+                    Login to Dashboard
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                <div class="auth-links">
+                    <span>New student?</span>
+                    <a href="/student/signup">Create an account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = event.currentTarget.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+</body>
+</html>

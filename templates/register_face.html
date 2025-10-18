@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Registration - {{ user.name }}</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="nav">
+        <div class="nav-content">
+            <h2><i class="fas fa-user-plus"></i> Face Registration</h2>
+            <div class="nav-links">
+                <a href="/student/dashboard" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="face-capture-container">
+            <div class="face-capture-wrapper">
+                <div class="face-overlay">
+                    <div class="face-outline"></div>
+                    <div class="corner-guides">
+                        <div class="corner-guide tl"></div>
+                        <div class="corner-guide tr"></div>
+                        <div class="corner-guide bl"></div>
+                        <div class="corner-guide br"></div>
+                    </div>
+                </div>
+                <video id="video" class="face-video" playsinline autoplay></video>
+                <canvas id="preview" class="face-preview" style="display:none"></canvas>
+            </div>
+
+            <div class="capture-status">
+                <div class="status-steps">
+                    <div class="status-step" data-step="align">
+                        <i class="fas fa-crosshairs"></i>
+                        <span>Align your face</span>
+                    </div>
+                    <div class="status-step" data-step="steady">
+                        <i class="fas fa-hand-paper"></i>
+                        <span>Hold steady</span>
+                    </div>
+                    <div class="status-step" data-step="capture">
+                        <i class="fas fa-camera"></i>
+                        <span>Capturing</span>
+                    </div>
+                </div>
+                <div class="capture-message" id="msg">
+                    Position your face within the outline and look straight ahead
+                </div>
+            </div>
+
+            <div class="capture-controls">
+                <button class="btn btn-lg" id="startCapture">
+                    <i class="fas fa-camera"></i> Start Camera
+                </button>
+                <button class="btn btn-lg btn-primary" id="capture" style="display:none">
+                    <i class="fas fa-camera-retro"></i> Capture Photo
+                </button>
+                <button class="btn btn-lg btn-secondary" id="retake" style="display:none">
+                    <i class="fas fa-redo"></i> Retake
+                </button>
+            </div>
+
+            <div class="capture-guide">
+                <h4><i class="fas fa-lightbulb"></i> Tips for best results:</h4>
+                <ul>
+                    <li><i class="fas fa-check"></i> Ensure good lighting on your face</li>
+                    <li><i class="fas fa-check"></i> Remove glasses and face coverings</li>
+                    <li><i class="fas fa-check"></i> Look straight at the camera</li>
+                    <li><i class="fas fa-check"></i> Keep a neutral expression</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        let video = document.getElementById('video');
+        let preview = document.getElementById('preview');
+        let stream = null;
+        
+        document.getElementById('startCapture').addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                await video.play();
+                document.getElementById('startCapture').style.display = 'none';
+                document.getElementById('capture').style.display = 'inline-flex';
+                updateStatus('align');
+            } catch (err) {
+                alert('Camera error: ' + (err.message || err));
+            }
+        });
+
+        document.getElementById('capture').addEventListener('click', () => {
+            updateStatus('steady');
+            setTimeout(() => {
+                updateStatus('capture');
+                captureAndPost('/student/register_face/{{ user.id }}', (json, status) => {
+                    if (status == 200) {
+                        document.getElementById('msg').innerHTML = '<div class="success-message"><i class="fas fa-check-circle"></i> Face registered successfully!</div>';
+                        document.getElementById('capture').style.display = 'none';
+                        document.getElementById('retake').style.display = 'inline-flex';
+                        if (stream) stream.getTracks().forEach(t => t.stop());
+                    } else {
+                        if (json.status === 'face-exists') {
+                            document.getElementById('msg').innerHTML = '<div class="error-message"><i class="fas fa-exclamation-circle"></i> ' + json.message + '</div>';
+                            // Stop the camera and redirect to signup page after a delay
+                            if (stream) stream.getTracks().forEach(t => t.stop());
+                            setTimeout(() => {
+                                window.location.href = json.redirect;
+                            }, 3000);
+                        } else {
+                            document.getElementById('msg').innerHTML = '<div class="error-message"><i class="fas fa-exclamation-circle"></i> No face detected. Please try again.</div>';
+                            updateStatus('align');
+                        }
+                    }
+                }, video);
+            }, 1500);
+        });
+
+        document.getElementById('retake').addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                await video.play();
+                document.getElementById('retake').style.display = 'none';
+                document.getElementById('capture').style.display = 'inline-flex';
+                document.getElementById('msg').textContent = 'Position your face within the outline and look straight ahead';
+                updateStatus('align');
+            } catch (err) {
+                alert('Camera error: ' + (err.message || err));
+            }
+        });
+
+        function updateStatus(step) {
+            document.querySelectorAll('.status-step').forEach(el => {
+                el.classList.remove('active');
+                if (el.dataset.step === step) el.classList.add('active');
+            });
+        }
+    </script>
+</body>
+</html>

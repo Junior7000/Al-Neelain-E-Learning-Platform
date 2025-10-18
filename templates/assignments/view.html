@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-body">
+            <h2>{{ assignment.title }}</h2>
+            <div class="assignment-meta mt-3">
+                <p><strong>Due Date:</strong> {{ assignment.due_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                <p><strong>Points:</strong> {{ assignment.total_points }}</p>
+                <p><strong>Type:</strong> {{ assignment.assignment_type|title }}</p>
+            </div>
+            
+            <div class="assignment-description mt-4">
+                <h4>Description</h4>
+                <div class="card">
+                    <div class="card-body">
+                        {{ assignment.description|safe }}
+                    </div>
+                </div>
+            </div>
+            
+            {% if submission %}
+            <div class="submission-details mt-4">
+                <h4>Your Submission</h4>
+                <div class="card">
+                    <div class="card-body">
+                        <p><strong>Submitted:</strong> {{ submission.submission_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                        <p><strong>Status:</strong> 
+                            {% if submission.status == 'submitted' %}
+                                <span class="badge bg-info">Submitted</span>
+                            {% elif submission.status == 'graded' %}
+                                <span class="badge bg-success">Graded</span>
+                            {% endif %}
+                        </p>
+                        {% if submission.file_path %}
+                        <p><strong>Submitted File:</strong> 
+                            {{ submission.file_path.split('/')[-1] }}
+                        </p>
+                        {% endif %}
+                        
+                        {% if submission.points_earned is not none %}
+                        <div class="grade-info">
+                            <p><strong>Points Earned:</strong> {{ submission.points_earned }}/{{ assignment.total_points }}</p>
+                            {% if submission.feedback %}
+                            <div class="feedback mt-3">
+                                <h5>Feedback:</h5>
+                                <div class="card">
+                                    <div class="card-body">
+                                        {{ submission.feedback|safe }}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if not submission %}
+                {% if not assignment|is_past_due %}
+                <div class="mt-4">
+                    <a href="{{ url_for('assignments.submit_assignment', assignment_id=assignment.id) }}" 
+                       class="btn btn-primary">
+                       <i class="fas fa-upload"></i> Submit Assignment
+                    </a>
+                </div>
+                {% else %}
+                <div class="mt-4 alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> Assignment due date has passed
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

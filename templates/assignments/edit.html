@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h2><i class="fas fa-edit"></i> Edit Assignment</h2>
+            <p class="text-muted mb-0">Course: {{ assignment.course.code }} - {{ assignment.course.name }}</p>
+        </div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title</label>
+                    <input type="text" class="form-control" id="title" name="title" required 
+                           value="{{ assignment.title }}">
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="5" required>{{ assignment.description }}</textarea>
+                    <small class="text-muted">Describe the assignment requirements, guidelines, and any special instructions.</small>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="due_date" class="form-label">Due Date</label>
+                            <input type="datetime-local" class="form-control" id="due_date" name="due_date" required
+                                   value="{{ assignment.due_date.strftime('%Y-%m-%dT%H:%M') }}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="total_points" class="form-label">Total Points</label>
+                            <input type="number" class="form-control" id="total_points" name="total_points" 
+                                   min="0" required value="{{ assignment.total_points }}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="assignment_type" class="form-label">Assignment Type</label>
+                    <select class="form-control" id="assignment_type" name="assignment_type" required>
+                        <option value="homework" {% if assignment.assignment_type == 'homework' %}selected{% endif %}>Homework</option>
+                        <option value="project" {% if assignment.assignment_type == 'project' %}selected{% endif %}>Project</option>
+                        <option value="quiz" {% if assignment.assignment_type == 'quiz' %}selected{% endif %}>Quiz</option>
+                        <option value="exam" {% if assignment.assignment_type == 'exam' %}selected{% endif %}>Exam</option>
+                        <option value="lab" {% if assignment.assignment_type == 'lab' %}selected{% endif %}>Lab Work</option>
+                        <option value="other" {% if assignment.assignment_type == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="attachment" class="form-label">New Attachment (Optional)</label>
+                    <input type="file" class="form-control" id="attachment" name="attachment">
+                    <small class="text-muted">Upload a new file to replace the current attachment (if any).</small>
+                    {% if assignment.attachment_path %}
+                    <div class="current-attachment mt-2">
+                        <p class="mb-0"><strong>Current Attachment:</strong> {{ assignment.attachment_path.split('/')[-1] }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                    <a href="{{ url_for('admin_course_details', course_id=assignment.course_id) }}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

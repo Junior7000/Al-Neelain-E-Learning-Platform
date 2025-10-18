@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{{ course.name }} - Assignments</h2>
+    
+    <div class="row mt-4">
+        {% for assignment in assignments %}
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">{{ assignment.title }}</h5>
+                    <p class="card-text">{{ assignment.description[:200] }}...</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-0"><strong>Due:</strong> {{ assignment.due_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                            <p class="mb-0"><strong>Points:</strong> {{ assignment.total_points }}</p>
+                        </div>
+                        <div>
+                            {% if assignment_status[assignment.id] == 'not_submitted' %}
+                                {% if assignment.due_date > now() %}
+                                    <span class="badge bg-warning">Not Submitted</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Late</span>
+                                {% endif %}
+                            {% elif assignment_status[assignment.id] == 'submitted' %}
+                                <span class="badge bg-info">Submitted</span>
+                            {% elif assignment_status[assignment.id] == 'graded' %}
+                                <span class="badge bg-success">Graded</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <a href="{{ url_for('assignments.view_assignment', assignment_id=assignment.id) }}" 
+                           class="btn btn-primary">View Details</a>
+                        {% if assignment.due_date > now() %}
+                            <a href="{{ url_for('assignments.submit_assignment', assignment_id=assignment.id) }}" 
+                               class="btn btn-success">Submit</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <p class="text-muted">No assignments available for this course.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

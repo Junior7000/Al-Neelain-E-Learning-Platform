@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Smart Attendance</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="/static/css/countdown.css">
+    <link rel="stylesheet" href="/static/css/lectures.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-page">
+    <div class="nav glass">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <h2><i class="fas fa-graduation-cap"></i> Student Dashboard</h2>
+                <span class="nav-subtitle">Smart Attendance System</span>
+            </div>
+            <div class="nav-links">
+                <a href="{{ url_for('student_dashboard') }}" class="nav-link active">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('student_courses') }}" class="nav-link">
+                    <i class="fas fa-book"></i>
+                    <span>My Courses</span>
+                </a>
+                <span class="nav-user">
+                    <i class="fas fa-user-circle"></i>
+                    {{ current_user.name }}
+                </span>
+                <span class="badge badge-primary">
+                    <i class="fas fa-id-card"></i>
+                    {{ current_user.college_id }}
+                </span>
+                <div class="nav-divider"></div>
+                <a href="{{ url_for('logout') }}" class="nav-link nav-link-danger" title="Sign Out">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container dashboard-container">
+        <div class="welcome-banner">
+            <h3>Welcome Back, {{ current_user.name }}!</h3>
+            <p>Track your attendance, access study materials, and join online lectures all in one place.</p>
+        </div>
+
+        <!-- My Courses Section with Stats -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-graduation-cap"></i> My Courses</h4>
+                <div class="header-actions">
+                    <a href="{{ url_for('student_courses') }}" class="btn btn-outline btn-sm">
+                        <i class="fas fa-plus"></i> Enroll in More Courses
+                    </a>
+                </div>
+            </div>
+            <div class="courses-grid">
+                {% for stats in course_stats %}
+                <div class="course-card hover-lift" onclick="toggleCourseDetails('{{ stats.course.id }}')">
+                    <div class="course-header">
+                        <div class="course-icon">
+                            <i class="fas fa-book"></i>
+                        </div>
+                        <div class="course-info">
+                            <h3>{{ stats.course.name }}</h3>
+                            <p class="course-meta">
+                                <span><i class="fas fa-chalkboard-teacher"></i> {{ stats.course.instructor }}</span>
+                                <span><i class="fas fa-calendar"></i> {{ stats.course.schedule }}</span>
+                            </p>
+                        </div>
+                        <div class="course-stats">
+                            {% if nearest_lecture and nearest_lecture.course_name == stats.course.name %}
+                            <div class="stat-badge alert countdown-timer" data-lecture-time="{{ nearest_lecture.scheduled_time.isoformat() }}" title="Next Online Lecture">
+                                <i class="fas fa-clock"></i>
+                                <span class="countdown-text">Loading...</span>
+                            </div>
+                            {% endif %}
+                            {% if stats.today_lectures > 0 %}
+                            <div class="stat-badge alert" title="Online Lectures Today">
+                                <i class="fas fa-video"></i>
+                                <span>{{ stats.today_lectures }} Today</span>
+                            </div>
+                            {% endif %}
+                            <div class="stat-badge" title="Available Materials">
+                                <i class="fas fa-file-alt"></i>
+                                <span>{{ stats.materials_count }} Materials</span>
+                            </div>
+                        </div>
+                        <div class="course-toggle">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    <div class="course-details" id="course-{{ stats.course.id }}-details">
+                        <!-- Online Lectures -->
+                        {% if stats.course.upcoming_lectures %}
+                        <div class="upcoming-lectures">
+                            <h4><i class="fas fa-video"></i> Upcoming Online Lectures</h4>
+                            {% for lecture in stats.course.upcoming_lectures %}
+                            <div class="lecture-card">
+                                <div class="lecture-info">
+                                    <div class="lecture-main">
+                                        <h5>{{ lecture.title }}</h5>
+                                        {% if lecture.description %}
+                                        <p class="lecture-meta">{{ lecture.description }}</p>
+                                        {% endif %}
+                                        <div class="lecture-meta">
+                                            {% set local_time = lecture.get_local_time(lecture.timezone) %}
+                                            <span><i class="fas fa-calendar"></i> {{ local_time.strftime('%B %d, %Y') }}</span>
+                                            <span><i class="fas fa-clock"></i> {{ local_time.strftime('%I:%M %p') }}</span>
+                                            <span><i class="fas fa-globe"></i> {{ lecture.timezone }}</span>
+                                            <span><i class="fas fa-hourglass"></i> {{ lecture.duration_minutes }} minutes</span>
+                                        </div>
+                                    </div>
+                                    {% if lecture.status == 'active' %}
+                                        {% if current_user.has_attended_today(stats.course.id) %}
+                                        <form method="POST" action="{{ url_for('join_online_lecture', lecture_id=lecture.id) }}">
+                                            <button type="submit" class="btn btn-primary btn-sm">
+                                                <i class="fas fa-video"></i> Join Lecture
+                                            </button>
+                                        </form>
+                                        {% else %}
+                                        <button class="btn btn-secondary btn-sm" disabled title="Mark attendance to join lectures">
+                                            <i class="fas fa-lock"></i> Mark Attendance First
+                                        </button>
+                                        {% endif %}
+                                    {% elif lecture.status == 'ready' %}
+                                        <button class="btn btn-warning btn-sm" disabled title="Lecture starts in less than 4 hours">
+                                            <i class="fas fa-clock"></i> Starting Soon
+                                        </button>
+                                    {% elif lecture.status == 'future' %}
+                                        <button class="btn btn-secondary btn-sm" disabled>
+                                            <i class="fas fa-calendar"></i> Upcoming
+                                        </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Course Materials -->
+                        <div class="course-materials">
+                            <h4><i class="fas fa-file-alt"></i> Course Materials</h4>
+                            {% if stats.course.materials %}
+                            <div class="materials-list">
+                                {% for material in stats.course.materials %}
+                                <div class="material-item">
+                                    <div class="material-type-icon">
+                                        {% if material.filename.endswith('.pdf') %}
+                                            <i class="fas fa-file-pdf"></i>
+                                        {% elif material.filename.endswith('.mp4') %}
+                                            <i class="fas fa-file-video"></i>
+                                        {% elif material.filename.endswith(('.ppt', '.pptx')) %}
+                                            <i class="fas fa-file-powerpoint"></i>
+                                        {% elif material.filename.endswith(('.doc', '.docx')) %}
+                                            <i class="fas fa-file-word"></i>
+                                        {% else %}
+                                            <i class="fas fa-file-alt"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="material-details">
+                                        <h5>{{ material.title }}</h5>
+                                        {% if material.description %}
+                                        <p class="material-meta">{{ material.description }}</p>
+                                        {% endif %}
+                                        <div class="material-meta">
+                                            <span><i class="fas fa-calendar"></i> {{ material.upload_date.strftime('%B %d, %Y') }}</span>
+                                        </div>
+                                    </div>
+                                    {% if current_user.has_attended_today(stats.course.id) %}
+                                    <a href="{{ url_for('uploaded_file', filename=material.filename) }}" 
+                                       class="btn btn-primary btn-sm" 
+                                       title="Click to {{ 'view' if material.filename.endswith(('.pdf', '.mp4')) else 'download' }}"
+                                       target="_blank">
+                                        <i class="fas fa-{{ 'eye' if material.filename.endswith(('.pdf', '.mp4')) else 'download' }}"></i>
+                                        {{ 'View' if material.filename.endswith(('.pdf', '.mp4')) else 'Download' }}
+                                    </a>
+                                    {% else %}
+                                    <button class="btn btn-secondary btn-sm" disabled title="Mark attendance to access materials">
+                                        <i class="fas fa-lock"></i> Mark Attendance First
+                                    </button>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% else %}
+                            <div class="empty-state">
+                                <i class="fas fa-file empty-icon"></i>
+                                <p>No materials available yet</p>
+                                <span class="help-text">Check back later for course materials</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-graduation-cap empty-icon"></i>
+                    <p>You haven't enrolled in any courses yet</p>
+                    <a href="{{ url_for('student_courses') }}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Browse Available Courses
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Assignments Section -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-tasks"></i> My Assignments</h4>
+                <div class="header-with-help">
+                    <span class="help-text" title="View and submit your assignments">
+                        <i class="fas fa-question-circle"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if assignments %}
+                <div class="assignments-grid">
+                    {% for assignment in assignments %}
+                    <div class="assignment-card {% if assignment.is_late %}late{% elif assignment.is_submitted %}submitted{% elif assignment.is_due_soon %}due-soon{% endif %}">
+                        <div class="assignment-header">
+                            <div class="assignment-course">{{ assignment.course.code }} - {{ assignment.course.name }}</div>
+                            <div class="assignment-status">
+                                {% if assignment.is_submitted %}
+                                    <span class="badge badge-success"><i class="fas fa-check"></i> Submitted</span>
+                                {% elif assignment.is_late %}
+                                    <span class="badge badge-danger"><i class="fas fa-exclamation-circle"></i> Late</span>
+                                {% elif assignment.is_due_soon %}
+                                    <span class="badge badge-warning"><i class="fas fa-clock"></i> Due Soon</span>
+                                {% else %}
+                                    <span class="badge badge-info"><i class="fas fa-hourglass-half"></i> Pending</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="assignment-content">
+                            <h5>{{ assignment.title }}</h5>
+                            <p>{{ assignment.description }}</p>
+                            <div class="assignment-meta">
+                                <span title="Due Date">
+                                    <i class="fas fa-calendar-alt"></i> 
+                                    {{ assignment.due_date.strftime('%B %d, %Y at %I:%M %p') }}
+                                </span>
+                                {% if assignment.max_points %}
+                                <span title="Maximum Points">
+                                    <i class="fas fa-star"></i> 
+                                    {{ assignment.max_points }} points
+                                </span>
+                                {% endif %}
+                                {% if assignment.submission %}
+                                <span class="submission-date" title="Submitted Date">
+                                    <i class="fas fa-check-circle"></i>
+                                    Submitted {{ assignment.submission.submit_date.strftime('%B %d, %Y') }}
+                                </span>
+                                {% if assignment.submission.grade %}
+                                <span class="grade" title="Grade">
+                                    <i class="fas fa-award"></i>
+                                    {{ assignment.submission.grade }}/{{ assignment.max_points }}
+                                </span>
+                                {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="assignment-actions">
+                            <a href="{{ url_for('assignments.view_assignment', assignment_id=assignment.id) }}" class="btn btn-primary btn-sm">
+                                {% if assignment.is_submitted %}
+                                    <i class="fas fa-eye"></i> View Submission
+                                {% else %}
+                                    <i class="fas fa-upload"></i> Submit Assignment
+                                {% endif %}
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-tasks empty-icon"></i>
+                    <p>No assignments available</p>
+                    <span class="help-text">Assignments from your courses will appear here</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Discussions Section -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-comments"></i> Course Discussions</h4>
+                <div class="header-with-help">
+                    <span class="help-text" title="Participate in course discussions">
+                        <i class="fas fa-question-circle"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if discussions %}
+                <div class="discussions-list">
+                    {% if discussions %}
+                        {% for discussion in discussions %}
+                        <div class="discussion-card">
+                            <div class="discussion-header">
+                                <div class="discussion-course">{{ discussion.course.code }} - {{ discussion.course.name }}</div>
+                                <div class="discussion-meta">
+                                    <span title="Replies">
+                                        <i class="fas fa-reply"></i> {{ discussion.replies_count }} replies
+                                    </span>
+                                    <span title="Last Activity">
+                                        <i class="fas fa-history"></i> 
+                                        {{ discussion.last_activity.strftime('%B %d, %Y') }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="discussion-content">
+                                <h5>{{ discussion.title }}</h5>
+                                <p>{{ discussion.content[:200] }}{% if discussion.content|length > 200 %}...{% endif %}</p>
+                                <div class="discussion-author">
+                                    <span title="Posted by">
+                                        <i class="fas fa-user"></i> 
+                                        {% if discussion.author.id == current_user.id %}
+                                            You
+                                        {% else %}
+                                            {{ discussion.author.name }}
+                                        {% endif %}
+                                    </span>
+                                    <span title="Posted on">
+                                        <i class="fas fa-calendar"></i>
+                                        {{ discussion.created_at.strftime('%B %d, %Y') }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="discussion-actions">
+                                <a href="{{ url_for('discussions.view_discussion', discussion_id=discussion.id) }}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-comments"></i> Join Discussion
+                                </a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        <div class="discussions-actions">
+                            <a href="{{ url_for('discussions.create_discussion', course_id=course_stats[0].course.id) }}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Start New Discussion
+                            </a>
+                        </div>
+                    {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-comments empty-icon"></i>
+                            <p>No discussions yet</p>
+                            <a href="{{ url_for('discussions.create_discussion', course_id=course_stats[0].course.id) }}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Start a Discussion
+                            </a>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Attendance Section -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-user-check"></i> Mark Attendance</h4>
+                <div class="header-with-help">
+                    <span class="help-text" title="Follow the gesture instructions to mark your attendance">
+                        <i class="fas fa-question-circle"></i>
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Show today's attendance history if any -->
+                {% if attended_courses %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-history"></i>
+                        <div class="alert-content">
+                            <div class="alert-title">Today's Attendance History</div>
+                            <p class="alert-message">
+                                Your attendance records for today ({{ today.strftime('%B %d, %Y') }}):
+                                <ul>
+                                {% for att in attended_courses %}
+                                    <li>{{ att.course.code }} - {{ att.course.name }} at {{ att.date.strftime('%I:%M %p') }}</li>
+                                {% endfor %}
+                                </ul>
+                            </p>
+                        </div>
+                    </div>
+                {% endif %}
+                
+                <!-- Attendance form (always shown) -->
+                <div class="attendance-form">
+                    <div class="form-group">
+                        <label for="course">Select Course to Mark Attendance:</label>
+                        <select id="course" class="form-control">
+                            <option value="">Choose a course</option>
+                            {% for course in courses %}
+                                <option value="{{ course.id }}">
+                                    {{ course.code }} - {{ course.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="verification-container">
+                        <div class="camera-window">
+                            <video id="camera-feed" autoplay playsinline></video>
+                            <div class="face-outline">
+                                <div class="corner-guide tl"></div>
+                                <div class="corner-guide tr"></div>
+                                <div class="corner-guide bl"></div>
+                                <div class="corner-guide br"></div>
+                            </div>
+                            <div class="camera-overlay">
+                                <p id="gesture-instructions" class="instruction-text"></p>
+                                <div id="attendance-status" class="status-message"></div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-lg" id="mark">
+                            <i class="fas fa-camera"></i> Capture & Mark Attendance
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- Attendance History Section -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-history"></i> Attendance History</h4>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date & Time</th>
+                            <th>Lecture</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td>
+                                <i class="fas fa-calendar"></i>
+                                {{ r.date.strftime('%B %d, %Y at %I:%M %p') }}
+                            </td>
+                            <td>
+                                {% for stat in course_stats %}
+                                    {% if stat.course.id == r.course_id %}
+                                        {{ stat.course.code }} - {{ stat.course.name }}
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                            <td><span class="badge badge-success">
+                                <i class="fas fa-check"></i> Present
+                            </span></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center">No attendance records found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Account Actions -->
+        <div class="account-card glass">
+            <div class="account-info">
+                <div class="account-avatar">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+                <div class="account-details">
+                    <h4>{{ current_user.name }}</h4>
+                    <p>{{ current_user.college_id }}</p>
+                </div>
+            </div>
+            <div class="account-actions">
+                <a href="{{ url_for('logout') }}" class="btn btn-secondary">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+                <form action="{{ url_for('student_delete_account') }}" method="POST" 
+                      onsubmit="return confirm('Are you sure you want to delete your account? This action cannot be undone.');">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-user-times"></i> Delete Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Update countdown timers
+        function updateCountdown() {
+            const timers = document.querySelectorAll('.countdown-timer');
+            timers.forEach(timer => {
+                const lectureTime = new Date(timer.dataset.lectureTime);
+                const now = new Date();
+                
+                // Convert lecture time to browser's local timezone for comparison
+                const localLectureTime = new Date(lectureTime.toLocaleString());
+                const diff = localLectureTime - now;
+
+                if (diff <= 0) {
+                    timer.querySelector('.countdown-text').textContent = 'Starting now!';
+                    timer.classList.add('alert-success');
+                    return;
+                }
+
+                // Calculate remaining time
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+                let timeText = '';
+                if (days > 0) {
+                    timeText = `${days}d ${hours}h`;
+                } else if (hours > 0) {
+                    timeText = `${hours}h ${minutes}m`;
+                } else if (minutes > 0) {
+                    timeText = `${minutes}m ${seconds}s`;
+                } else {
+                    timeText = `${seconds}s`;
+                }
+
+                timer.querySelector('.countdown-text').textContent = timeText;
+            });
+        }
+
+        // Update countdown every second
+        setInterval(updateCountdown, 1000);
+        updateCountdown(); // Initial update
+
+        // Course card toggling
+        function toggleCourseDetails(courseId) {
+            const courseCard = document.querySelector(`#course-${courseId}-details`).closest('.course-card');
+            const wasActive = courseCard.classList.contains('active');
+            
+            // Close all other course cards
+            document.querySelectorAll('.course-card').forEach(card => {
+                card.classList.remove('active');
+            });
+            
+            // Toggle the clicked card
+            if (!wasActive) {
+                courseCard.classList.add('active');
+                courseCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        let currentStream = null;
+
+        // Initialize camera feed
+        async function startCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 },
+                        facingMode: "user"
+                    } 
+                });
+                const videoElement = document.getElementById('camera-feed');
+                videoElement.srcObject = stream;
+                currentStream = stream;
+                
+                // Show the camera window
+                document.querySelector('.camera-window').style.display = 'block';
+                document.getElementById('gesture-instructions').textContent = 
+                    'Position your face within the circle and look at the camera';
+                
+                return stream;
+            } catch (err) {
+                console.error('Error accessing camera:', err);
+                showStatus('Error: Cannot access camera. Please make sure you have granted camera permissions.', 'error');
+                throw err;
+            }
+        }
+
+        // Stop the camera feed
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                const videoElement = document.getElementById('camera-feed');
+                videoElement.srcObject = null;
+                currentStream = null;
+                
+                // Hide the camera window
+                document.querySelector('.camera-window').style.display = 'none';
+            }
+        }
+
+        // Show status message with type (success, error, info)
+        function showStatus(message, type = 'info') {
+            const statusElement = document.getElementById('attendance-status');
+            statusElement.textContent = message;
+            statusElement.className = 'status-message status-' + type;
+            statusElement.style.display = 'block';
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusElement.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Check if attendance is already marked
+        async function checkAttendanceStatus(lectureId) {
+            try {
+                const response = await fetch(`/api/check-attendance?lecture_id=${lectureId}`);
+                const data = await response.json();
+                return data.isMarked;
+            } catch (err) {
+                console.error('Error checking attendance status:', err);
+                return false;
+            }
+        }
+
+        // Function to capture frame and mark attendance
+        async function captureAndMark(courseId) {
+            const canvas = document.createElement('canvas');
+            const video = document.getElementById('camera-feed');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            // Convert to base64
+            const imageData = canvas.toDataURL('image/jpeg');
+            
+            try {
+                const response = await fetch('/attendance/mark', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: imageData,
+                        course_id: courseId,
+                        gesture: 'smile' // You can implement gesture verification later
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.status === 'ok') {
+                    // Reload the page to show updated attendance status
+                    window.location.reload();
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (err) {
+                console.error('Error marking attendance:', err);
+                throw err;
+            }
+        }
+
+        // Mark attendance button handler
+        const markButton = document.getElementById('mark');
+        if (markButton) {
+            markButton.addEventListener('click', async () => {
+                const courseSelect = document.getElementById('course');
+                const courseId = courseSelect.value;
+                
+                if (!courseId) {
+                    showStatus('Please select a course first', 'error');
+                    return;
+                }
+
+                try {
+                    // Start the camera
+                    markButton.disabled = true;
+                    markButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Preparing Camera...';
+                    
+                    await startCamera();
+                    
+                    markButton.innerHTML = '<i class="fas fa-camera"></i> Capture Now';
+                    markButton.disabled = false;
+                    
+                    // Update button to capture mode
+                    markButton.onclick = async () => {
+                        try {
+                            markButton.disabled = true;
+                            markButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                            
+                            // Attempt to mark attendance
+                            await captureAndMark(courseId);
+                            
+                            // Stop the camera
+                            stopCamera();
+                            
+                            showStatus('Attendance marked successfully! Page will refresh...', 'success');
+                            
+                            // Reload page after 2 seconds to show updated status
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 2000);
+                            
+                        } catch (err) {
+                            const errMsg = err.message || 'Failed to mark attendance. Please try again.';
+                            
+                            // Special handling for already-marked course message
+                            if (errMsg.includes('already marked')) {
+                                showStatus(errMsg, 'warning');
+                                markButton.disabled = false;
+                                markButton.innerHTML = '<i class="fas fa-camera"></i> Mark Another Course';
+                                // Reset course selection
+                                document.getElementById('course').value = '';
+                            } else {
+                                showStatus(errMsg, 'error');
+                                markButton.disabled = false;
+                                markButton.innerHTML = '<i class="fas fa-camera"></i> Try Again';
+                            }
+                        }
+                    };
+                } catch (err) {
+                    markButton.disabled = false;
+                    markButton.innerHTML = '<i class="fas fa-camera"></i> Capture & Mark Attendance';
+                    showStatus('Failed to start camera. Please check permissions.', 'error');
+                }
+            });
+        }
+    </script>
+</body>
+</html>

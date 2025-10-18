@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Smart Attendance System</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="nav">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <h2><i class="fas fa-chart-bar"></i> Admin Dashboard</h2>
+                <span class="nav-subtitle">Smart Attendance System</span>
+            </div>
+            <div class="nav-links">
+                <a href="/admin/dashboard" class="nav-link active" title="Dashboard Home">
+                    <i class="fas fa-home"></i> 
+                    <span>Home</span>
+                </a>
+                <a href="/admin/manage_faces" class="nav-link" title="Manage Student Face Registrations">
+                    <i class="fas fa-user-circle"></i>
+                    <span>Manage Faces</span>
+                </a>
+                <a href="/admin/upload" class="nav-link" title="Upload Lecture Materials">
+                    <i class="fas fa-upload"></i>
+                    <span>Upload</span>
+                </a>
+                <a href="/admin/online_lectures" class="nav-link" title="Manage Online Lectures">
+                    <i class="fas fa-video"></i>
+                    <span>Online Lectures</span>
+                </a>
+                <a href="/admin/courses" class="nav-link" title="Manage Courses">
+                    <i class="fas fa-book"></i>
+                    <span>Courses</span>
+                </a>
+                <div class="nav-divider"></div>
+                <a href="/logout" class="nav-link nav-link-danger" title="Sign Out">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="welcome-banner">
+            <h3>Welcome to the Admin Dashboard!</h3>
+            <p>Here you can manage student attendance, upload lecture materials, and monitor system activity. Use the navigation bar above to access different features.</p>
+        </div>
+
+        <div class="quick-guide">
+            <h4><i class="fas fa-lightbulb"></i> Quick Tips</h4>
+            <ul class="guide-list">
+                <li><i class="fas fa-check-circle"></i> View real-time attendance statistics and recent records</li>
+                <li><i class="fas fa-check-circle"></i> Upload and manage lecture materials</li>
+                <li><i class="fas fa-check-circle"></i> Export attendance data for reporting</li>
+                <li><i class="fas fa-check-circle"></i> Manage student face registrations</li>
+            </ul>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card" title="Total number of registered students in the system">
+                <i class="fas fa-users stat-icon"></i>
+                <div class="stat-content">
+                    <h3>Total Students</h3>
+                    <p class="stat-number">{{ total_students }}</p>
+                    <small class="stat-help">Click 'Manage Faces' to review registrations</small>
+                </div>
+            </div>
+            <div class="stat-card" title="Total attendance records across all courses">
+                <i class="fas fa-clipboard-check stat-icon"></i>
+                <div class="stat-content">
+                    <h3>Total Attendance</h3>
+                    <p class="stat-number">{{ total_attendance }}</p>
+                    <small class="stat-help">Export detailed reports using CSV</small>
+                </div>
+            </div>
+            <div class="stat-card" title="Total active assignments across all courses">
+                <i class="fas fa-file-alt stat-icon"></i>
+                <div class="stat-content">
+                    <h3>Active Assignments</h3>
+                    <p class="stat-number">{{ assignments|default([])|length }}</p>
+                    <small class="stat-help">Pending and ongoing assignments</small>
+                </div>
+            </div>
+            <div class="stat-card" title="Total active discussions across all courses">
+                <i class="fas fa-comments stat-icon"></i>
+                <div class="stat-content">
+                    <h3>Active Discussions</h3>
+                    <p class="stat-number">{{ discussions|default([])|length }}</p>
+                    <small class="stat-help">Forum discussions and announcements</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Course-specific Stats -->
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-graduation-cap"></i> Course Statistics</h4>
+            </div>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th>Enrolled Students</th>
+                            <th>Today's Attendance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for course_id, stats in course_stats.items() %}
+                        <tr>
+                            <td>{{ stats.code }}</td>
+                            <td>{{ stats.name }}</td>
+                            <td>{{ stats.total_students }}</td>
+                            <td>
+                                <span class="badge {% if stats.today_attendance > 0 %}badge-success{% else %}badge-secondary{% endif %}">
+                                    {{ stats.today_attendance }} Students
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center">No courses available</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="header-with-help">
+                    <h4><i class="fas fa-history"></i> Recent Attendance</h4>
+                    <span class="help-text" title="Shows the most recent attendance records">
+                        <i class="fas fa-question-circle"></i>
+                    </span>
+                </div>
+                            <div class="header-actions">
+                <span class="action-help">Download complete attendance records:</span>
+                <a href="/admin/export_attendance" class="btn btn-sm" title="Export all attendance records to CSV">
+                    <i class="fas fa-download"></i> Export CSV
+                </a>
+                <form method="POST" action="{{ url_for('admin_clear_data') }}" style="display: inline-block;"
+                      onsubmit="return confirm('Are you sure you want to clear all attendance records? This cannot be undone.');">
+                    <button type="submit" class="btn btn-sm btn-danger" title="Clear all attendance records">
+                        <i class="fas fa-trash"></i> Clear All Records
+                    </button>
+                </form>
+            </div>
+            </div>
+            <div class="table-responsive">
+                <div class="table-instructions">
+                    <i class="fas fa-info-circle"></i> 
+                    Shows the 10 most recent attendance records. Use the export button to download complete history.
+                </div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th title="When the attendance was recorded">Date & Time</th>
+                            <th title="Student's full name">Student</th>
+                            <th title="Student's college ID number">ID</th>
+                            <th title="Course">Course</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for attendance, course in recent %}
+                        <tr>
+                            <td>{{ attendance.date.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ attendance.student.name }}</td>
+                            <td>{{ attendance.student.college_id }}</td>
+                            <td>{{ course.code }} - {{ course.name }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center">No records found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Activities -->
+        <div class="row mt-4">
+            <!-- Recent Assignments -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="header-with-help">
+                            <h4><i class="fas fa-file-alt"></i> Recent Assignments</h4>
+                            <span class="help-text" title="Recently added or updated assignments">
+                                <i class="fas fa-question-circle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if assignments %}
+                        <div class="list-group">
+                            {% for assignment in assignments[:5] %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">{{ assignment.title }}</h6>
+                                    <small class="text-muted" data-due-date="{{ assignment.due_date.isoformat() }}">
+                                        Due: {{ assignment.due_date.strftime('%Y-%m-%d %H:%M') }}
+                                    </small>
+                                </div>
+                                <p class="mb-1">{{ assignment.course.name }}</p>
+                                <small class="text-muted">
+                                    {{ assignment.submissions|length }} submissions
+                                    {% if assignment.total_points %}
+                                    • {{ assignment.total_points }} points
+                                    {% endif %}
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-file-alt empty-icon"></i>
+                            <p>No assignments created yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Discussions -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="header-with-help">
+                            <h4><i class="fas fa-comments"></i> Recent Discussions</h4>
+                            <span class="help-text" title="Latest forum discussions and announcements">
+                                <i class="fas fa-question-circle"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% if discussions %}
+                        <div class="list-group">
+                            {% for discussion in discussions[:5] %}
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">
+                                        {% if discussion.is_announcement %}
+                                        <span class="badge bg-info">Announcement</span>
+                                        {% endif %}
+                                        {{ discussion.title }}
+                                    </h6>
+                                    <small class="text-muted">{{ discussion.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                </div>
+                                <p class="mb-1">{{ discussion.course.name }}</p>
+                                <small class="text-muted">
+                                    {{ discussion.author.name }} • {{ discussion.replies|length }} replies
+                                </small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="empty-state">
+                            <i class="fas fa-comments empty-icon"></i>
+                            <p>No discussions started yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="header-with-help">
+                    <h4><i class="fas fa-graduation-cap"></i> Course Management</h4>
+                    <span class="help-text" title="Manage courses and their details">
+                        <i class="fas fa-question-circle"></i>
+                    </span>
+                </div>
+                <div class="header-actions">
+                    <a href="{{ url_for('admin_courses') }}" class="btn btn-sm btn-primary" title="Add new course">
+                        <i class="fas fa-plus"></i> Add New Course
+                    </a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <div class="table-instructions">
+                    <i class="fas fa-info-circle"></i> 
+                    Overview of all courses and their current status. Click on a course to view details.
+                </div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th>Instructor</th>
+                            <th>Enrolled Students</th>
+                            <th>Today's Attendance</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for course_id, stats in course_stats.items() %}
+                        <tr>
+                            <td><strong>{{ stats.code }}</strong></td>
+                            <td>{{ stats.name }}</td>
+                            <td>{{ stats.instructor }}</td>
+                            <td>{{ stats.total_students }}</td>
+                            <td>
+                                <span class="badge {% if stats.today_attendance > 0 %}badge-success{% else %}badge-secondary{% endif %}">
+                                    {{ stats.today_attendance }} Students
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('admin_course_details', course_id=course_id) }}" 
+                                   class="btn btn-sm btn-outline" title="View course details">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                <div class="empty-state">
+                                    <i class="fas fa-graduation-cap empty-icon"></i>
+                                    <p>No courses available</p>
+                                    <a href="{{ url_for('admin_courses') }}" class="btn btn-primary">
+                                        <i class="fas fa-plus"></i> Add Your First Course
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <footer class="footer">
+            <p class="muted">Smart Attendance System - Admin Panel</p>
+            <div class="footer-links">
+                <a href="/admin/manage_faces" class="footer-link">Manage Faces</a>
+                <a href="/admin/export_attendance" class="footer-link">Export Data</a>
+                <a href="#" class="footer-link" id="currentTime">Loading...</a>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Update current time
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+    </script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Registration - Smart Attendance</title>
+    <link rel="stylesheet" href="/static/css/main.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="auth-page">
+    <div class="nav glass">
+        <div class="nav-content">
+            <div class="nav-brand">
+                <h2><i class="fas fa-graduation-cap"></i> Smart Attendance</h2>
+                <span class="nav-subtitle">Student Registration</span>
+            </div>
+            <div class="nav-links">
+                <a href="/" class="nav-link">
+                    <i class="fas fa-home"></i>
+                    <span>Home</span>
+                </a>
+                <a href="/student/login" class="nav-link">
+                    <i class="fas fa-sign-in-alt"></i>
+                    <span>Login</span>
+                </a>
+                <a href="/student/login_face" class="nav-link">
+                    <i class="fas fa-camera"></i>
+                    <span>Face Login</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <div class="auth-icon">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <h3>Create Your Account</h3>
+                <p>Join Smart Attendance to access your classes</p>
+            </div>
+
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-circle"></i>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="post" class="auth-form">
+                <div class="form-group">
+                    <label for="college_id">
+                        <i class="fas fa-id-card"></i>
+                        College ID
+                    </label>
+                    <div class="form-control-wrapper">
+                        <input id="college_id" 
+                               class="form-control" 
+                               name="college_id" 
+                               placeholder="Enter your college ID" 
+                               required 
+                               autofocus>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="name">
+                        <i class="fas fa-user"></i>
+                        Full Name
+                    </label>
+                    <div class="form-control-wrapper">
+                        <input id="name"
+                               class="form-control" 
+                               name="name" 
+                               placeholder="Enter your full name" 
+                               required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">
+                        <i class="fas fa-lock"></i>
+                        Password
+                    </label>
+                    <div class="form-control-wrapper password-input">
+                        <input id="password"
+                               class="form-control" 
+                               name="password" 
+                               type="password" 
+                               placeholder="Create a strong password" 
+                               required>
+                        <button type="button" 
+                                class="password-toggle" 
+                                onclick="togglePassword('password')"
+                                title="Show/Hide Password">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <small class="form-help">
+                        <i class="fas fa-info-circle"></i>
+                        Use a strong password with letters, numbers, and symbols
+                    </small>
+                </div>
+
+                <button class="btn btn-primary btn-block" type="submit">
+                    <i class="fas fa-user-plus"></i>
+                    Create Account
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                <div class="auth-links">
+                    <span>Already have an account?</span>
+                    <a href="/student/login">Login here</a>
+                    <span>or</span>
+                    <a href="/student/login_face">
+                        <i class="fas fa-camera"></i>
+                        Use face recognition
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="auth-features glass">
+            <h4><i class="fas fa-shield-check"></i> Why Choose Smart Attendance?</h4>
+            <ul>
+                <li><i class="fas fa-check"></i> Secure face recognition authentication</li>
+                <li><i class="fas fa-check"></i> Easy access to online lectures</li>
+                <li><i class="fas fa-check"></i> Download study materials anytime</li>
+                <li><i class="fas fa-check"></i> Track your attendance automatically</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = event.currentTarget.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+</body>
+</html>

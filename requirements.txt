@@ -1,0 +1,80 @@
+# Core Framework and Extensions
+Flask==3.0.0
+Flask-Login==0.6.2
+Flask-SQLAlchemy==3.1.1
+Flask-WTF==1.1.1
+Flask-Cors==4.0.0
+Flask-Talisman==1.1.0
+Flask-SocketIO==5.3.6
+Flask-Mail==0.9.1
+Flask-Migrate==4.0.5  # For database migrations
+Flask-RESTful==0.3.10  # For REST API endpoints
+Werkzeug==3.0.1
+gunicorn==21.2.0
+Jinja2==3.1.2
+
+# Database and Caching
+SQLAlchemy==2.0.23
+alembic==1.12.1       # For database migrations
+pytz==2023.3.post1
+redis==5.0.1
+celery==5.3.4
+APScheduler==3.10.4   # For lecture scheduling
+
+# Authentication and Security
+dlib==19.24.2
+face-recognition==1.3.0
+face-recognition-models==0.3.0
+bcrypt==4.0.1
+python-dotenv==1.0.0
+PyJWT==2.8.0
+cryptography==41.0.5  # For enhanced security features
+itsdangerous==2.1.2   # For secure signing
+
+# Media Processing
+opencv-python==4.8.1.78
+Pillow==10.1.0
+pdf2image==1.16.3
+python-magic==0.4.27
+moviepy==1.0.3        # For video processing
+webp==0.1.7           # For WebP image support
+
+# Data Processing and Analytics
+numpy==1.26.0
+pandas==2.1.3
+matplotlib==3.8.0
+scikit-learn==1.3.2
+plotly==5.18.0        # For interactive charts
+seaborn==0.13.0       # For statistical visualizations
+
+# Real-time Communications
+python-socketio==5.9.0
+eventlet==0.33.3
+aiohttp==3.9.0        # For async HTTP
+websockets==12.0      # For WebSocket support
+
+# File Storage and Processing
+boto3==1.28.44
+python-ffmpeg==2.0.0
+python-magic-bin==0.4.14  # For file type detection (Windows support)
+Wand==0.6.13          # For image processing
+
+# Email and Notifications
+PyEmail==0.0.3
+bleach==6.1.0         # For sanitizing HTML in emails
+
+# Development and Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-flask==1.3.0   # For Flask-specific testing
+black==23.10.1
+flake8==6.1.0
+mypy==1.6.1           # For type checking
+faker==19.12.0
+coverage==7.3.2       # For code coverage reports
+
+# Documentation
+Sphinx==7.2.6
+sphinx-rtd-theme==1.3.0
+mkdocs==1.5.3         # For markdown documentation
+mkdocs-material==9.4.8  # Enhanced documentation theme
